@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Archive — NoteNest</title>
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <main>
+    <div class="container">
+      <div class="page-header">
+        <div class="page-header-row">
+          <div>
+            <span class="eyebrow">Scholar Dashboard</span>
+            <h1 class="page-title" id="welcome-heading">Welcome back</h1>
+            <p class="page-subtitle">Search, preview, and download peer-verified notes across every semester.</p>
+          </div>
+          <div class="flex-gap">
+            <a href="/requests.html" class="btn btn-outline-gold">Request Material</a>
+            <a href="/upload.html" class="btn btn-gold">Upload Notes</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Real Summary Metrics -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Contribution Score</div>
+          <div class="stat-value text-gold" id="stat-score">0</div>
+          <div class="stat-note">Earned from verified activity</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">My Uploads</div>
+          <div class="stat-value" id="stat-uploads">0</div>
+          <div class="stat-note">Shared with classmates</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Matching Notes</div>
+          <div class="stat-value" id="stat-archive">0</div>
+          <div class="stat-note">In current archive view</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Open Requests</div>
+          <div class="stat-value" id="stat-requests">0</div>
+          <div class="stat-note">Help peers earn +5 pts</div>
+        </div>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <form class="filter-bar" id="filter-form">
+        <div class="form-group">
+          <label class="form-label" for="filter-keyword">Keyword or Topic</label>
+          <input class="form-control" type="text" id="filter-keyword" placeholder="e.g. Normalization, Deadlocks, B+ Trees...">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="filter-subject">Subject</label>
+          <select class="form-control" id="filter-subject">
+            <option value="">All subjects</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="filter-semester">Semester</label>
+          <select class="form-control" id="filter-semester">
+            <option value="">All</option>
+            <option value="1">Sem 1</option>
+            <option value="2">Sem 2</option>
+            <option value="3">Sem 3</option>
+            <option value="4">Sem 4</option>
+            <option value="5">Sem 5</option>
+            <option value="6">Sem 6</option>
+            <option value="7">Sem 7</option>
+            <option value="8">Sem 8</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="filter-type">Format</label>
+          <select class="form-control" id="filter-type">
+            <option value="">All formats</option>
+            <option value="PDF">PDF</option>
+            <option value="HANDWRITTEN">Handwritten</option>
+          </select>
+        </div>
+        <div class="flex-gap">
+          <button type="submit" class="btn btn-gold">Filter</button>
+          <button type="button" class="btn btn-ghost" id="filter-reset">Reset</button>
+        </div>
+      </form>
+
+      <!-- Notes Grid -->
+      <div id="notes-container">
+        <div class="notes-grid">
+          <div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-card"></div>
+        </div>
+      </div>
+
+      <div class="pagination hidden" id="pagination">
+        <button type="button" class="btn btn-ghost btn-sm" id="prev-page">Previous</button>
+        <span class="pagination-info" id="page-info">Page 1 of 1</span>
+        <button type="button" class="btn btn-ghost btn-sm" id="next-page">Next</button>
+      </div>
+    </div>
+  </main>
+
+  <div id="footer-mount"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Console — NoteNest</title>
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <main>
+    <div class="container">
+      <div class="page-header">
+        <div class="page-header-row">
+          <div>
+            <span class="eyebrow">Administration</span>
+            <h1 class="page-title">Platform Console</h1>
+            <p class="page-subtitle">Oversee scholar accounts, moderate uploaded notes, and curate the subject catalog.</p>
+          </div>
+          <a href="/dashboard.html" class="btn btn-outline-gold">Student Archive View</a>
+        </div>
+      </div>
+
+      <!-- Platform Stats -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Registered Users</div>
+          <div class="stat-value" id="adm-users">—</div>
+          <div class="stat-note" id="adm-users-sub">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Uploaded Notes</div>
+          <div class="stat-value text-gold" id="adm-notes">—</div>
+          <div class="stat-note" id="adm-notes-sub">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Downloads</div>
+          <div class="stat-value" id="adm-downloads">—</div>
+          <div class="stat-note">Recorded download events</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Open Requests</div>
+          <div class="stat-value" id="adm-requests">—</div>
+          <div class="stat-note" id="adm-subjects-sub">—</div>
+        </div>
+      </div>
+
+      <!-- Admin Tabs -->
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="notes">Moderate Notes</button>
+        <button type="button" class="tab-btn" data-tab="users">Manage Users</button>
+        <button type="button" class="tab-btn" data-tab="subjects">Subject Catalog</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-notes">
+        <div id="admin-notes-container"></div>
+      </div>
+
+      <div class="tab-panel" id="tab-users">
+        <div id="admin-users-container"></div>
+      </div>
+
+      <div class="tab-panel" id="tab-subjects">
+        <form id="add-subject-form" class="panel mb-3" novalidate>
+          <h2 class="font-display" style="font-size:1.55rem;margin-bottom:16px;">Add New Subject</h2>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="subj-name">Subject Name</label>
+              <input class="form-control" id="subj-name" type="text" placeholder="e.g. Artificial Intelligence" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="subj-code">Code</label>
+              <input class="form-control" id="subj-code" type="text" placeholder="e.g. CS602" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="subj-dept">Department</label>
+              <input class="form-control" id="subj-dept" type="text" value="Computer Science" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="subj-sem">Semester</label>
+              <select class="form-control" id="subj-sem">
+                <option value="1">Sem 1</option><option value="2">Sem 2</option>
+                <option value="3">Sem 3</option><option value="4">Sem 4</option>
+                <option value="5">Sem 5</option><option value="6" selected>Sem 6</option>
+                <option value="7">Sem 7</option><option value="8">Sem 8</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="subj-desc">Description (Optional)</label>
+            <input class="form-control" id="subj-desc" type="text" maxlength="300" placeholder="Short syllabus overview...">
+          </div>
+          <button type="submit" class="btn btn-gold">Add Subject</button>
+        </form>
+        <div id="admin-subjects-container"></div>
+      </div>
+    </div>
+  </main>
+
+  <div id="footer-mount"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

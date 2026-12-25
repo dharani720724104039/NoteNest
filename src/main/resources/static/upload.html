@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contribute Notes — NoteNest</title>
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <main>
+    <div class="container" style="max-width: 920px;">
+      <div class="page-header">
+        <div class="page-header-row">
+          <div>
+            <span class="eyebrow">Contribute</span>
+            <h1 class="page-title">Upload Study Notes</h1>
+            <p class="page-subtitle">
+              Share PDFs or clear handwritten scans. Every unique upload earns <strong class="text-gold">+10 contribution points</strong>.
+            </p>
+          </div>
+          <a href="/dashboard.html" class="btn btn-ghost">Back to Archive</a>
+        </div>
+      </div>
+
+      <div id="upload-alert" class="hidden"></div>
+
+      <form id="upload-form" class="panel" novalidate>
+        <!-- Drag & Drop Zone -->
+        <div class="form-group">
+          <label class="form-label">Document File (PDF, JPG, PNG, WEBP &mdash; Max 10 MB)</label>
+          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose or drop a PDF or image file">
+            <div class="dropzone-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
+              </svg>
+            </div>
+            <div class="dropzone-title">Drop your note file here</div>
+            <div class="dropzone-hint">or click to browse from your device &middot; Verified with magic bytes &amp; SHA-256</div>
+          </div>
+          <input type="file" id="file-input" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" hidden>
+          <div id="selected-file-box" class="file-preview-pill hidden"></div>
+        </div>
+
+        <hr class="gold-rule mb-3 mt-3">
+
+        <div class="form-group">
+          <label class="form-label" for="title">Note Title</label>
+          <input class="form-control" type="text" id="title" placeholder="e.g. Unit 2 — Normalization Complete Notes" maxlength="160" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="subjectId">Subject</label>
+            <select class="form-control" id="subjectId" required>
+              <option value="">Select subject...</option>
+            </select>
+            <div class="custom-subject-field hidden" id="custom-subject-group">
+              <label class="form-label" for="customSubjectName">Enter Subject Name</label>
+              <input class="form-control" type="text" id="customSubjectName" placeholder="e.g. Java, Python, Data Structures" maxlength="120">
+              <div class="form-hint">If this subject already exists, your note will be linked to it automatically.</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="semester">Semester</label>
+            <select class="form-control" id="semester" required>
+              <option value="1">Semester 1</option>
+              <option value="2">Semester 2</option>
+              <option value="3">Semester 3</option>
+              <option value="4" selected>Semester 4</option>
+              <option value="5">Semester 5</option>
+              <option value="6">Semester 6</option>
+              <option value="7">Semester 7</option>
+              <option value="8">Semester 8</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="topic">Specific Topic / Keywords</label>
+            <input class="form-control" type="text" id="topic" placeholder="e.g. BCNF, 3NF, Functional Dependency" maxlength="160" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="noteType">Note Format</label>
+            <select class="form-control" id="noteType">
+              <option value="PDF">PDF Document</option>
+              <option value="HANDWRITTEN">Handwritten Notes / Scan</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="description">Description (Optional)</label>
+          <textarea class="form-control" id="description" maxlength="2000" placeholder="Add context such as exam coverage, textbook chapter, or handwriting tips..."></textarea>
+        </div>
+
+        <div class="flex-between mt-3">
+          <span class="text-sm text-muted">Files are stored privately and checked for duplicates automatically.</span>
+          <button type="submit" class="btn btn-gold btn-lg" id="upload-submit">
+            Upload &amp; Publish Note
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <div id="footer-mount"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/upload.js"></script>
+</body>
+</html>

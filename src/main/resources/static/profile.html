@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scholar Profile — NoteNest</title>
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <main>
+    <div class="container">
+      <!-- Profile Header -->
+      <section class="panel-gold mt-4 mb-3">
+        <div class="page-header-row">
+          <div class="flex-gap" style="gap:20px;">
+            <div id="profile-avatar" style="width:72px;height:72px;border:1px solid var(--gold);background:var(--bg-void);display:grid;place-items:center;font-family:var(--font-display);font-size:2rem;color:var(--gold-soft);border-radius:var(--radius-sm);">N</div>
+            <div>
+              <span class="eyebrow" id="profile-role">Scholar</span>
+              <h1 class="font-display" style="font-size:2.4rem;line-height:1.08;margin-top:4px;" id="profile-name">—</h1>
+              <p class="text-sm text-muted mt-1" id="profile-meta">—</p>
+              <p class="text-sm mt-1" style="color:var(--text-secondary);max-width:560px;" id="profile-bio"></p>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div class="stat-label">Contribution Score</div>
+            <div class="font-display text-gold" style="font-size:3rem;line-height:1;" id="profile-score">0</div>
+            <div class="text-sm text-muted mt-1">points earned</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tabs -->
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="uploads">My Uploads</button>
+        <button type="button" class="tab-btn" data-tab="downloads">Download History</button>
+        <button type="button" class="tab-btn" data-tab="leaderboard">Leaderboard</button>
+        <button type="button" class="tab-btn" data-tab="settings">Edit Profile</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-uploads">
+        <div id="my-uploads-container"></div>
+      </div>
+
+      <div class="tab-panel" id="tab-downloads">
+        <div id="my-downloads-container"></div>
+      </div>
+
+      <div class="tab-panel" id="tab-leaderboard">
+        <div id="leaderboard-container"></div>
+      </div>
+
+      <div class="tab-panel" id="tab-settings">
+        <form id="profile-form" class="panel" style="max-width:620px;" novalidate>
+          <h2 class="font-display" style="font-size:1.7rem;margin-bottom:20px;">Update Profile Details</h2>
+          <div class="form-group">
+            <label class="form-label" for="edit-name">Full Name</label>
+            <input class="form-control" id="edit-name" type="text" required maxlength="100">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="edit-dept">Department</label>
+              <input class="form-control" id="edit-dept" type="text" required maxlength="100">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="edit-semester">Semester</label>
+              <select class="form-control" id="edit-semester">
+                <option value="1">Sem 1</option><option value="2">Sem 2</option>
+                <option value="3">Sem 3</option><option value="4">Sem 4</option>
+                <option value="5">Sem 5</option><option value="6">Sem 6</option>
+                <option value="7">Sem 7</option><option value="8">Sem 8</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-bio">Short Bio (Optional)</label>
+            <textarea class="form-control" id="edit-bio" maxlength="300" placeholder="Share your subjects of interest or note style..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-gold" id="save-profile-btn">Save Changes</button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <div id="footer-mount"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/profile.js"></script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+/* ============================================================
+   NoteNest — Black & Gold Editorial Design Tokens
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  /* Core Palette */
+  --bg-void: #0B0B0D;
+  --bg-surface: #141417;
+  --bg-card: #1B1B20;
+  --bg-card-elevated: #222228;
+  --bg-input: #111114;
+
+  /* Gold Accents (used with restraint) */
+  --gold: #D4AF37;
+  --gold-soft: #F0D98A;
+  --gold-deep: #A98520;
+  --gold-tint: rgba(212, 175, 55, 0.11);
+  --gold-tint-strong: rgba(212, 175, 55, 0.20);
+
+  /* Text */
+  --text-primary: #F5F3EE;
+  --text-secondary: #CFCBC2;
+  --text-muted: #A5A5A5;
+  --text-dim: #73737A;
+  --text-on-gold: #0B0B0D;
+
+  /* Hairline Borders */
+  --border-subtle: rgba(245, 243, 238, 0.08);
+  --border-medium: rgba(245, 243, 238, 0.14);
+  --border-gold: rgba(212, 175, 55, 0.30);
+  --border-gold-strong: rgba(212, 175, 55, 0.58);
+
+  /* Semantic Status (tuned to dark editorial palette) */
+  --success: #5FB88C;
+  --success-bg: rgba(95, 184, 140, 0.12);
+  --danger: #DC6E6E;
+  --danger-bg: rgba(220, 110, 110, 0.12);
+  --info: #8BA8D6;
+  --info-bg: rgba(139, 168, 214, 0.12);
+  --warning-bg: rgba(212, 175, 55, 0.12);
+
+  /* Typography */
+  --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Architectural Radii */
+  --radius-xs: 3px;
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  /* Elevation & Shadows */
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.65);
+  --shadow-gold: 0 0 0 1px rgba(212, 175, 55, 0.25), 0 12px 32px rgba(212, 175, 55, 0.08);
+
+  /* Layout */
+  --container-max: 1240px;
+  --navbar-height: 74px;
+  --transition: 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}

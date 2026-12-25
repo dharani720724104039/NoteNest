@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — NoteNest</title>
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <main class="auth-wrapper">
+    <section class="auth-editorial">
+      <div>
+        <span class="eyebrow">Scholar Access</span>
+        <h1 class="auth-editorial-quote">
+          Return to your <em>curated</em> academic library.
+        </h1>
+        <ul class="auth-list">
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 6L9 17l-5-5"/></svg>
+            <span>Preview verified PDFs and handwritten scans directly in-browser</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 6L9 17l-5-5"/></svg>
+            <span>Session cookies protected with HttpOnly, SameSite &amp; CSRF tokens</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 6L9 17l-5-5"/></svg>
+            <span>Track your uploads, downloads, and contribution score</span>
+          </li>
+        </ul>
+      </div>
+      <div class="text-sm" style="color:var(--text-dim);">
+        NoteNest &middot; Smart Notes Exchange Platform
+      </div>
+    </section>
+
+    <section class="auth-form-side">
+      <div class="auth-card">
+        <h2 class="auth-title">Welcome back</h2>
+        <p class="auth-subtitle">Sign in with your university email to access NoteNest.</p>
+
+        <div id="auth-alert" class="hidden"></div>
+
+        <form id="login-form" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="email">Email Address</label>
+            <input class="form-control" type="email" id="email" name="email" placeholder="you@college.edu" autocomplete="email" required>
+            <div class="form-error" data-error-for="email"></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="password">Password</label>
+            <div class="password-wrap">
+              <input class="form-control" type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
+              <button type="button" class="password-toggle" data-target="password" aria-label="Show password"></button>
+            </div>
+            <div class="form-error" data-error-for="password"></div>
+          </div>
+
+          <button type="submit" class="btn btn-gold btn-block btn-lg" id="login-submit">
+            Sign In
+          </button>
+        </form>
+
+        <div class="auth-switch">
+          New to NoteNest? <a href="/register.html">Create a student account</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/auth.js"></script>
+</body>
+</html>

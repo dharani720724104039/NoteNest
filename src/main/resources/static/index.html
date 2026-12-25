@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NoteNest — Smart Notes Exchange Platform</title>
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="eyebrow">University Knowledge Archive</span>
+          <h1 class="hero-title">
+            Curated notes,<br>
+            shared with <em>precision</em><br>
+            &amp; academic trust.
+          </h1>
+          <p class="hero-lead">
+            NoteNest brings college scholars together on a calm, structured platform
+            to exchange verified PDFs and handwritten lecture folios — protected by
+            SHA-256 duplicate detection and peer review.
+          </p>
+          <div class="hero-cta" id="hero-cta">
+            <a href="/register.html" class="btn btn-gold btn-lg">Create Student Account</a>
+            <a href="/login.html" class="btn btn-outline-gold btn-lg">Sign In to Archive</a>
+          </div>
+          <div class="hero-metrics">
+            <div>
+              <div class="hero-metric-val" id="metric-subjects">—</div>
+              <div class="hero-metric-label">Indexed Subjects</div>
+            </div>
+            <div>
+              <div class="hero-metric-val">10 MB</div>
+              <div class="hero-metric-label">Max Verified Upload</div>
+            </div>
+            <div>
+              <div class="hero-metric-val">SHA-256</div>
+              <div class="hero-metric-label">Duplicate Shield</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Editorial Folio Stack Visual -->
+        <div class="hero-visual" aria-hidden="true">
+          <div class="folio-frame">
+            <div class="folio-sheet folio-sheet-back"></div>
+            <div class="folio-sheet folio-sheet-mid"></div>
+            <div class="folio-sheet folio-sheet-front">
+              <div>
+                <div class="folio-top">
+                  <span>FOLIO EDITION</span>
+                  <span>PDF &amp; HANDWRITTEN</span>
+                </div>
+                <div class="folio-lines">
+                  <div class="folio-line gold"></div>
+                  <div class="folio-line"></div>
+                  <div class="folio-line short"></div>
+                </div>
+                <p class="folio-quote">
+                  &ldquo;Every well-kept notebook deserves to outlive a single semester.&rdquo;
+                </p>
+              </div>
+              <div>
+                <div class="folio-lines">
+                  <div class="folio-line"></div>
+                  <div class="folio-line short"></div>
+                </div>
+                <div class="folio-footer">
+                  <div>
+                    <div style="color:var(--text-primary);font-weight:600;letter-spacing:0.04em;">VERIFIED EXCHANGE</div>
+                    <div>Magic-Byte &amp; Hash Checked</div>
+                  </div>
+                  <div class="folio-seal">NN</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Editorial Pillars -->
+    <section class="section" id="standards" style="padding-bottom: 40px;">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">Built for Integrity</span>
+            <h2 class="section-title">Thoughtful academic craftsmanship.</h2>
+          </div>
+        </div>
+        <div class="pillars-grid">
+          <div class="pillar">
+            <div class="pillar-num">01 / AUTHENTICITY</div>
+            <h3 class="pillar-title">Zero Duplicate Clutter</h3>
+            <p class="pillar-text">
+              Every uploaded PDF or handwritten scan is fingerprinted with SHA-256
+              before storage, keeping the archive focused on genuinely new notes.
+            </p>
+          </div>
+          <div class="pillar">
+            <div class="pillar-num">02 / SECURITY</div>
+            <h3 class="pillar-title">Private, Authorized Access</h3>
+            <p class="pillar-text">
+              Files are magic-byte verified, capped at 10 MB, stored outside public
+              directories, and streamed only to authenticated students and admins.
+            </p>
+          </div>
+          <div class="pillar">
+            <div class="pillar-num">03 / MERIT</div>
+            <h3 class="pillar-title">Fair Scholar Recognition</h3>
+            <p class="pillar-text">
+              Earn +10 for unique uploads, +5 for fulfilling requests, +3 for peer
+              ratings, and +2 per first-time student download — no point farming.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Featured Subjects (LIVE from GET /api/subjects) -->
+    <section class="section" id="subjects">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">Disciplines</span>
+            <h2 class="section-title">Featured Subjects</h2>
+            <p class="section-desc">
+              Live catalog loaded directly from the NoteNest database across semesters 1–8.
+            </p>
+          </div>
+          <a href="/dashboard.html" class="btn btn-outline-gold btn-sm">Explore Full Archive</a>
+        </div>
+        <div class="subject-grid" id="subjects-grid">
+          <div class="skeleton skeleton-card" style="height:132px;"></div>
+          <div class="skeleton skeleton-card" style="height:132px;"></div>
+          <div class="skeleton skeleton-card" style="height:132px;"></div>
+          <div class="skeleton skeleton-card" style="height:132px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Recent Shared Notes & Top Contributors (Real data when signed in; honest lock card otherwise) -->
+    <section class="section" style="border-top: 1px solid var(--border-subtle); background: var(--bg-surface);">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">Community Exchange</span>
+            <h2 class="section-title">Recently Shared Notes</h2>
+            <p class="section-desc">
+              Peer-reviewed lecture PDFs and handwritten scans contributed by students.
+            </p>
+          </div>
+          <a href="/upload.html" class="btn btn-gold btn-sm" id="recent-cta-btn">Contribute Notes</a>
+        </div>
+        <div id="recent-notes-container">
+          <div class="skeleton skeleton-card"></div>
+        </div>
+
+        <hr class="gold-rule mt-4 mb-3">
+
+        <div class="section-header" style="margin-top: 40px; margin-bottom: 24px;">
+          <div>
+            <span class="eyebrow">Merit Ledger</span>
+            <h2 class="section-title" style="font-size: 2rem;">Contribution Highlights</h2>
+          </div>
+          <a href="/profile.html" class="btn btn-ghost btn-sm">View Full Profile</a>
+        </div>
+        <div id="leaderboard-container"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="footer-mount"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/landing.js"></script>
+</body>
+</html>
