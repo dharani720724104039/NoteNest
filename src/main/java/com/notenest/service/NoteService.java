@@ -1,7 +1,7 @@
 package com.notenest.service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-
+import com.notenest.repository.RatingRepository;
 import com.notenest.dto.note.DuplicateNoteResponse;
 import com.notenest.dto.note.NoteResponse;
 import com.notenest.dto.note.PagedResponse;
@@ -40,19 +40,22 @@ public class NoteService {
     private final SubjectService subjectService;
     private final UserRepository userRepository;
     private final DownloadRepository downloadRepository;
+    private final RatingRepository ratingRepository;
     private final FileStorageService fileStorageService;
 
-    public NoteService(NoteRepository noteRepository,
-                       SubjectService subjectService,
-                       UserRepository userRepository,
-                       DownloadRepository downloadRepository,
-                       FileStorageService fileStorageService) {
-        this.noteRepository = noteRepository;
-        this.subjectService = subjectService;
-        this.userRepository = userRepository;
-        this.downloadRepository = downloadRepository;
-        this.fileStorageService = fileStorageService;
-    }
+  public NoteService(NoteRepository noteRepository,
+                   SubjectService subjectService,
+                   UserRepository userRepository,
+                   DownloadRepository downloadRepository,
+                   RatingRepository ratingRepository,
+                   FileStorageService fileStorageService) {
+    this.noteRepository = noteRepository;
+    this.subjectService = subjectService;
+    this.userRepository = userRepository;
+    this.downloadRepository = downloadRepository;
+    this.ratingRepository = ratingRepository;
+    this.fileStorageService = fileStorageService;
+}
 
     @Transactional
     public NoteResponse uploadNote(MultipartFile file,
@@ -220,7 +223,7 @@ public class NoteService {
         return new FileDownloadPayload(resource, note.getOriginalFilename(), note.getMimeType(), note.getFileSize());
     }
 
-   @Transactional
+@Transactional
 public void deleteNote(Long noteId, CustomUserDetails principal) {
     Note note = noteRepository.findById(noteId)
             .orElseThrow(() -> new ResourceNotFoundException("Note not found."));
@@ -233,13 +236,20 @@ public void deleteNote(Long noteId, CustomUserDetails principal) {
     }
 
     String storedFilename = note.getStoredFilename();
-downloadRepository.deleteByNoteId(noteId);
-downloadRepository.flush();
 
-noteRepository.delete(note);
-noteRepository.flush();
+    // 1. Delete download history
+    downloadRepository.deleteByNoteId(noteId);
+    downloadRepository.flush();
 
-    // Step 3: Delete the Supabase file only after DB commit succeeds
+    // 2. Delete ratings
+    ratingRepository.deleteByNoteId(noteId);
+    ratingRepository.flush();
+
+    // 3. Delete note
+    noteRepository.delete(note);
+    noteRepository.flush();
+
+    // 4. Delete file only after successful database commit
     TransactionSynchronizationManager.registerSynchronization(
             new TransactionSynchronization() {
                 @Override
