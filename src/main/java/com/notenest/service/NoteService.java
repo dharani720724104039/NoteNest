@@ -1,4 +1,6 @@
 package com.notenest.service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.notenest.dto.note.DuplicateNoteResponse;
 import com.notenest.dto.note.NoteResponse;
@@ -218,21 +220,36 @@ public class NoteService {
         return new FileDownloadPayload(resource, note.getOriginalFilename(), note.getMimeType(), note.getFileSize());
     }
 
-    @Transactional
-    public void deleteNote(Long noteId, CustomUserDetails principal) {
-        Note note = noteRepository.findById(noteId)
-                .orElseThrow(() -> new ResourceNotFoundException("Note not found."));
+   @Transactional
+public void deleteNote(Long noteId, CustomUserDetails principal) {
+    Note note = noteRepository.findById(noteId)
+            .orElseThrow(() -> new ResourceNotFoundException("Note not found."));
 
-        boolean isOwner = note.getUploader().getId().equals(principal.getId());
-        boolean isAdmin = principal.getRole() == Role.ADMIN;
-        if (!isOwner && !isAdmin) {
-            throw new AccessDeniedException("You can only delete your own notes.");
-        }
+    boolean isOwner = note.getUploader().getId().equals(principal.getId());
+    boolean isAdmin = principal.getRole() == Role.ADMIN;
 
-        String storedFilename = note.getStoredFilename();
-        noteRepository.delete(note);
-        fileStorageService.deleteQuietly(storedFilename);
+    if (!isOwner && !isAdmin) {
+        throw new AccessDeniedException("You can only delete your own notes.");
     }
+
+    String storedFilename = note.getStoredFilename();
+
+    // Step 1: Delete download history linked to this note
+    downloadRepository.deleteByNoteId(noteId);
+
+    // Step 2: Delete the note from the database
+    noteRepository.delete(note);
+
+    // Step 3: Delete the Supabase file only after DB commit succeeds
+    TransactionSynchronizationManager.registerSynchronization(
+            new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    fileStorageService.deleteQuietly(storedFilename);
+                }
+            }
+    );
+}
 
     /**
      * Ensures HIDDEN notes are invisible to other students (returns 404 to avoid leaking existence).

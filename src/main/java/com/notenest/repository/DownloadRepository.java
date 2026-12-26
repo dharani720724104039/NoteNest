@@ -17,4 +17,9 @@ public interface DownloadRepository extends JpaRepository<Download, Long> {
     long countByNoteId(Long noteId);
 
     long countByUserId(Long userId);
+
+    /**
+ * Deletes download history associated with a note.
+ */
+void deleteByNoteId(Long noteId);
 }
