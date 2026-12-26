@@ -27,20 +27,20 @@ public class AdminService {
     private final SubjectRepository subjectRepository;
     private final DownloadRepository downloadRepository;
     private final NoteRequestRepository noteRequestRepository;
-    private final FileStorageService fileStorageService;
+    private final NoteService noteService;
 
     public AdminService(UserRepository userRepository,
                         NoteRepository noteRepository,
                         SubjectRepository subjectRepository,
                         DownloadRepository downloadRepository,
                         NoteRequestRepository noteRequestRepository,
-                        FileStorageService fileStorageService) {
+                        NoteService noteService) {
         this.userRepository = userRepository;
         this.noteRepository = noteRepository;
         this.subjectRepository = subjectRepository;
         this.downloadRepository = downloadRepository;
         this.noteRequestRepository = noteRequestRepository;
-        this.fileStorageService = fileStorageService;
+        this.noteService = noteService;
     }
 
     @Transactional(readOnly = true)
@@ -97,10 +97,6 @@ public class AdminService {
 
     @Transactional
     public void deleteNote(Long noteId) {
-        Note note = noteRepository.findById(noteId)
-                .orElseThrow(() -> new ResourceNotFoundException("Note not found."));
-        String storedFilename = note.getStoredFilename();
-        noteRepository.delete(note);
-        fileStorageService.deleteQuietly(storedFilename);
+        noteService.deleteNoteAsAdmin(noteId);
     }
 }

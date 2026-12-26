@@ -1,7 +1,6 @@
 package com.notenest.service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import com.notenest.repository.RatingRepository;
 import com.notenest.dto.note.DuplicateNoteResponse;
 import com.notenest.dto.note.NoteResponse;
 import com.notenest.dto.note.PagedResponse;
@@ -16,6 +15,8 @@ import com.notenest.exception.DuplicateFileException;
 import com.notenest.exception.ResourceNotFoundException;
 import com.notenest.repository.DownloadRepository;
 import com.notenest.repository.NoteRepository;
+import com.notenest.repository.NoteRequestRepository;
+import com.notenest.repository.RatingRepository;
 import com.notenest.repository.UserRepository;
 import com.notenest.security.CustomUserDetails;
 import org.springframework.core.io.Resource;
@@ -41,21 +42,24 @@ public class NoteService {
     private final UserRepository userRepository;
     private final DownloadRepository downloadRepository;
     private final RatingRepository ratingRepository;
+    private final NoteRequestRepository noteRequestRepository;
     private final FileStorageService fileStorageService;
 
-  public NoteService(NoteRepository noteRepository,
-                   SubjectService subjectService,
-                   UserRepository userRepository,
-                   DownloadRepository downloadRepository,
-                   RatingRepository ratingRepository,
-                   FileStorageService fileStorageService) {
-    this.noteRepository = noteRepository;
-    this.subjectService = subjectService;
-    this.userRepository = userRepository;
-    this.downloadRepository = downloadRepository;
-    this.ratingRepository = ratingRepository;
-    this.fileStorageService = fileStorageService;
-}
+    public NoteService(NoteRepository noteRepository,
+                       SubjectService subjectService,
+                       UserRepository userRepository,
+                       DownloadRepository downloadRepository,
+                       RatingRepository ratingRepository,
+                       NoteRequestRepository noteRequestRepository,
+                       FileStorageService fileStorageService) {
+        this.noteRepository = noteRepository;
+        this.subjectService = subjectService;
+        this.userRepository = userRepository;
+        this.downloadRepository = downloadRepository;
+        this.ratingRepository = ratingRepository;
+        this.noteRequestRepository = noteRequestRepository;
+        this.fileStorageService = fileStorageService;
+    }
 
     @Transactional
     public NoteResponse uploadNote(MultipartFile file,
@@ -130,11 +134,11 @@ public class NoteService {
             note.setAverageRating(BigDecimal.ZERO.setScale(2));
             note.setStatus(NoteStatus.ACTIVE);
 
-            Note saved = noteRepository.save(note);
+            Note saved = noteRepository.saveAndFlush(note);
 
-            // 4. Award +10 contribution points for uploading a unique note
+            // 5. Award +10 contribution points for uploading a unique note
             uploader.addContributionPoints(POINTS_UPLOAD);
-            userRepository.save(uploader);
+            userRepository.saveAndFlush(uploader);
 
             return NoteResponse.from(saved);
         } catch (RuntimeException ex) {
@@ -223,42 +227,64 @@ public class NoteService {
         return new FileDownloadPayload(resource, note.getOriginalFilename(), note.getMimeType(), note.getFileSize());
     }
 
-@Transactional
-public void deleteNote(Long noteId, CustomUserDetails principal) {
-    Note note = noteRepository.findById(noteId)
-            .orElseThrow(() -> new ResourceNotFoundException("Note not found."));
+    @Transactional
+    public void deleteNote(Long noteId, CustomUserDetails principal) {
+        Note note = noteRepository.findById(noteId)
+                .orElseThrow(() -> new ResourceNotFoundException("Note not found."));
 
-    boolean isOwner = note.getUploader().getId().equals(principal.getId());
-    boolean isAdmin = principal.getRole() == Role.ADMIN;
+        boolean isOwner = note.getUploader().getId().equals(principal.getId());
+        boolean isAdmin = principal.getRole() == Role.ADMIN;
 
-    if (!isOwner && !isAdmin) {
-        throw new AccessDeniedException("You can only delete your own notes.");
+        if (!isOwner && !isAdmin) {
+            throw new AccessDeniedException("You can only delete your own notes.");
+        }
+
+        deleteNoteInternal(note);
     }
 
-    String storedFilename = note.getStoredFilename();
+    /**
+     * Admin-privileged note deletion (called by AdminService).
+     * Uses the exact same foreign-key cleanup and post-commit storage deletion.
+     */
+    @Transactional
+    public void deleteNoteAsAdmin(Long noteId) {
+        Note note = noteRepository.findById(noteId)
+                .orElseThrow(() -> new ResourceNotFoundException("Note not found."));
+        deleteNoteInternal(note);
+    }
 
-    // 1. Delete download history
-    downloadRepository.deleteByNoteId(noteId);
-    downloadRepository.flush();
+    private void deleteNoteInternal(Note note) {
+        Long noteId = note.getId();
+        String storedFilename = note.getStoredFilename();
 
-    // 2. Delete ratings
-    ratingRepository.deleteByNoteId(noteId);
-    ratingRepository.flush();
+        // 1. Unlink any note_requests referencing this note (and reopen fulfilled ones)
+        noteRequestRepository.reopenAndUnlinkFulfilledNote(noteId);
+        noteRequestRepository.clearFulfilledNoteByNoteId(noteId);
 
-    // 3. Delete note
-    noteRepository.delete(note);
-    noteRepository.flush();
+        // 2. Delete download history rows referencing this note
+        downloadRepository.deleteByNoteId(noteId);
 
-    // 4. Delete file only after successful database commit
-    TransactionSynchronizationManager.registerSynchronization(
-            new TransactionSynchronization() {
-                @Override
-                public void afterCommit() {
-                    fileStorageService.deleteQuietly(storedFilename);
-                }
-            }
-    );
-}
+        // 3. Delete rating rows referencing this note
+        ratingRepository.deleteByNoteId(noteId);
+
+        // 4. Delete the note itself (by ID since bulk @Modifying queries cleared the persistence context)
+        noteRepository.deleteById(noteId);
+        noteRepository.flush();
+
+        // 5. Delete stored file ONLY after the database transaction commits
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(
+                    new TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            fileStorageService.deleteQuietly(storedFilename);
+                        }
+                    }
+            );
+        } else {
+            fileStorageService.deleteQuietly(storedFilename);
+        }
+    }
 
     /**
      * Ensures HIDDEN notes are invisible to other students (returns 404 to avoid leaking existence).

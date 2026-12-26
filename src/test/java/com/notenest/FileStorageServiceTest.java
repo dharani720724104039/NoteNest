@@ -4,13 +4,20 @@ import com.notenest.config.UploadProperties;
 import com.notenest.exception.InvalidFileException;
 import com.notenest.exception.ResourceNotFoundException;
 import com.notenest.service.FileStorageService;
+import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.core.io.Resource;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.util.ReflectionTestUtils;
 
+import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -96,5 +103,104 @@ class FileStorageServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class);
         assertThatThrownBy(() -> storage.loadAsResource("..\\secret.txt"))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void supabaseStorageUploadDownloadAndDeleteWorkEndToEnd() throws Exception {
+        Map<String, byte[]> remoteObjects = new ConcurrentHashMap<>();
+        AtomicReference<String> lastAuthHeader = new AtomicReference<>();
+        AtomicReference<String> lastDeleteBody = new AtomicReference<>();
+
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/storage/v1/object/", exchange -> {
+            String method = exchange.getRequestMethod();
+            String path = exchange.getRequestURI().getPath();
+            lastAuthHeader.set(exchange.getRequestHeaders().getFirst("Authorization"));
+
+            if ("POST".equals(method) && path.startsWith("/storage/v1/object/notenest-files/")) {
+                String key = path.substring("/storage/v1/object/notenest-files/".length());
+                byte[] body = exchange.getRequestBody().readAllBytes();
+                remoteObjects.put(key, body);
+                byte[] resp = ("{\"Key\":\"notenest-files/" + key + "\"}").getBytes(StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(200, resp.length);
+                exchange.getResponseBody().write(resp);
+                exchange.close();
+                return;
+            }
+
+            if ("GET".equals(method) && path.startsWith("/storage/v1/object/authenticated/notenest-files/")) {
+                String key = path.substring("/storage/v1/object/authenticated/notenest-files/".length());
+                byte[] data = remoteObjects.get(key);
+                if (data == null) {
+                    byte[] notFound = "{\"error\":\"Object not found\"}".getBytes(StandardCharsets.UTF_8);
+                    exchange.sendResponseHeaders(404, notFound.length);
+                    exchange.getResponseBody().write(notFound);
+                } else {
+                    exchange.sendResponseHeaders(200, data.length);
+                    exchange.getResponseBody().write(data);
+                }
+                exchange.close();
+                return;
+            }
+
+            if ("DELETE".equals(method) && "/storage/v1/object/notenest-files".equals(path)) {
+                String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+                lastDeleteBody.set(body);
+                remoteObjects.keySet().removeIf(body::contains);
+                byte[] ok = "[]".getBytes(StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(200, ok.length);
+                exchange.getResponseBody().write(ok);
+                exchange.close();
+                return;
+            }
+
+            exchange.sendResponseHeaders(400, -1);
+            exchange.close();
+        });
+        server.start();
+
+        try {
+            String baseUrl = "http://127.0.0.1:" + server.getAddress().getPort() + "/";
+            // Include whitespace to verify trimming works cleanly
+            ReflectionTestUtils.setField(storage, "supabaseUrl", " " + baseUrl + " ");
+            ReflectionTestUtils.setField(storage, "supabaseBucket", " notenest-files ");
+            ReflectionTestUtils.setField(storage, "supabaseSecretKey", " test-service-role-key ");
+            storage.initializeStorage();
+            assertThat(storage.isSupabaseEnabled()).isTrue();
+
+            byte[] pdfContent = validPdfBytes("supabase-persistence-check");
+            MockMultipartFile pdf = new MockMultipartFile("file", "lecture.pdf", "application/pdf", pdfContent);
+            var validated = storage.validateAndHash(pdf);
+            var stored = storage.save(validated);
+
+            assertThat(stored.relativePath()).isEqualTo("notes/" + stored.storedFilename());
+            assertThat(remoteObjects).containsKey("notes/" + stored.storedFilename());
+            assertThat(lastAuthHeader.get()).isEqualTo("Bearer test-service-role-key");
+
+            // Retrieve via authenticated endpoint
+            Resource loaded = storage.loadAsResource(stored.storedFilename());
+            assertThat(loaded.getContentAsByteArray()).isEqualTo(pdfContent);
+
+            // Delete via Supabase batch prefix endpoint
+            storage.deleteQuietly(stored.storedFilename());
+            assertThat(lastDeleteBody.get()).contains("notes/" + stored.storedFilename());
+            assertThat(remoteObjects).doesNotContainKey("notes/" + stored.storedFilename());
+
+            // Subsequent load must report missing
+            assertThatThrownBy(() -> storage.loadAsResource(stored.storedFilename()))
+                    .isInstanceOf(ResourceNotFoundException.class);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void incompleteSupabaseConfigurationFailsFast() {
+        ReflectionTestUtils.setField(storage, "supabaseUrl", "https://example.supabase.co");
+        ReflectionTestUtils.setField(storage, "supabaseBucket", "notenest-files");
+        ReflectionTestUtils.setField(storage, "supabaseSecretKey", "");
+        assertThatThrownBy(() -> storage.initializeStorage())
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("incomplete");
     }
 }

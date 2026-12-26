@@ -23,6 +23,7 @@ src/main/resources/application-local.properties
 .classpath
 .project
 
-# OS files
+# OS & archive files
 .DS_Store
 Thumbs.db
+*.zip

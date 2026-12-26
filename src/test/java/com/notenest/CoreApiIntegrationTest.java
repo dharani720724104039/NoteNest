@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.notenest.entity.Subject;
 import com.notenest.entity.User;
+import com.notenest.entity.enums.RequestStatus;
 import com.notenest.entity.enums.Role;
 import com.notenest.repository.*;
 import jakarta.servlet.http.Cookie;
@@ -452,5 +453,86 @@ class CoreApiIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.subjectName").value("Python"));
         assertThat(subjectRepository.existsByNameIgnoreCase("Python")).isTrue();
+    }
+
+    @Test
+    void adminAndOwnerNoteDeletionCleanUpDownloadsRatingsAndFulfilledRequestsSafely() throws Exception {
+        Cookie xsrf = fetchCsrfCookie();
+        MockHttpSession aliceSession = loginAs("alice@college.edu", "AlicePass1", xsrf);
+        MockHttpSession bobSession = loginAs("bob@college.edu", "BobPass123", xsrf);
+        MockHttpSession adminSession = loginAs("admin@notenest.local", "AdminPass1", xsrf);
+
+        // Upload two notes by Alice (note1 will be deleted by Admin, note2 must remain untouched!)
+        JsonNode note1 = uploadPdf(aliceSession, xsrf, "delete_me.pdf", "DELETE_TARGET_1",
+                "DBMS Transactions", "ACID Properties", dbms.getId());
+        long note1Id = note1.get("id").asLong();
+
+        JsonNode note2 = uploadPdf(aliceSession, xsrf, "keep_me.pdf", "KEEP_TARGET_2",
+                "OS Memory", "Paging", os.getId());
+        long note2Id = note2.get("id").asLong();
+
+        // Bob downloads and rates BOTH notes
+        mockMvc.perform(get("/api/notes/" + note1Id + "/download").session(bobSession)).andExpect(status().isOk());
+        mockMvc.perform(get("/api/notes/" + note2Id + "/download").session(bobSession)).andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/notes/" + note1Id + "/ratings")
+                        .session(bobSession).cookie(xsrf).header("X-XSRF-TOKEN", xsrf.getValue())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("stars", 5, "reviewText", "Great!"))))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/notes/" + note2Id + "/ratings")
+                        .session(bobSession).cookie(xsrf).header("X-XSRF-TOKEN", xsrf.getValue())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("stars", 4, "reviewText", "Helpful"))))
+                .andExpect(status().isOk());
+
+        // Bob creates a note request and Alice fulfills it with note1 (creates fk_requests_fulfilled_note!)
+        MvcResult reqRes = mockMvc.perform(post("/api/requests")
+                        .session(bobSession).cookie(xsrf).header("X-XSRF-TOKEN", xsrf.getValue())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "subjectId", dbms.getId(),
+                                "title", "Need ACID Notes",
+                                "topic", "ACID",
+                                "semester", 4
+                        ))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long requestId = objectMapper.readTree(reqRes.getResponse().getContentAsString()).get("id").asLong();
+
+        mockMvc.perform(post("/api/requests/" + requestId + "/fulfill")
+                        .param("noteId", String.valueOf(note1Id))
+                        .session(aliceSession).cookie(xsrf).header("X-XSRF-TOKEN", xsrf.getValue()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("FULFILLED"));
+
+        // Admin deletes note1 via /api/admin/notes/{id} -> MUST succeed despite downloads, ratings & fulfilled request!
+        mockMvc.perform(delete("/api/admin/notes/" + note1Id)
+                        .session(adminSession).cookie(xsrf).header("X-XSRF-TOKEN", xsrf.getValue()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Note deleted by administrator."));
+
+        assertThat(noteRepository.existsById(note1Id)).isFalse();
+        assertThat(downloadRepository.countByNoteId(note1Id)).isZero();
+        assertThat(ratingRepository.countByNoteId(note1Id)).isZero();
+
+        // Fulfilled request is preserved, unlinked, and reopened to OPEN
+        var updatedReq = noteRequestRepository.findById(requestId).orElseThrow();
+        assertThat(updatedReq.getFulfilledNote()).isNull();
+        assertThat(updatedReq.getStatus()).isEqualTo(RequestStatus.OPEN);
+
+        // Unrelated note2 and its downloads/ratings remain completely intact
+        assertThat(noteRepository.existsById(note2Id)).isTrue();
+        assertThat(downloadRepository.countByNoteId(note2Id)).isEqualTo(1);
+        assertThat(ratingRepository.countByNoteId(note2Id)).isEqualTo(1);
+
+        // Owner deletes note2 via /api/notes/{id}
+        mockMvc.perform(delete("/api/notes/" + note2Id)
+                        .session(aliceSession).cookie(xsrf).header("X-XSRF-TOKEN", xsrf.getValue()))
+                .andExpect(status().isOk());
+        assertThat(noteRepository.existsById(note2Id)).isFalse();
+        assertThat(downloadRepository.countByNoteId(note2Id)).isZero();
+        assertThat(ratingRepository.countByNoteId(note2Id)).isZero();
     }
 }

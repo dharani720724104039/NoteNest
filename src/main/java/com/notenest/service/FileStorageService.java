@@ -14,6 +14,8 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -23,10 +25,12 @@ import org.springframework.web.util.UriUtils;
 
 import java.io.IOException;
 import java.net.MalformedURLException;
+import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
@@ -45,7 +49,7 @@ public class FileStorageService {
 
     private final Path notesDir;
     private final long maxFileSizeBytes;
-    private final RestClient restClient = RestClient.create();
+    private final RestClient restClient;
 
     @Value("${SUPABASE_URL:}")
     private String supabaseUrl;
@@ -59,6 +63,14 @@ public class FileStorageService {
     private boolean supabaseEnabled;
 
     public FileStorageService(UploadProperties uploadProperties) {
+        HttpClient httpClient = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(15))
+                .build();
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
+        requestFactory.setReadTimeout(Duration.ofSeconds(30));
+        this.restClient = RestClient.builder()
+                .requestFactory(requestFactory)
+                .build();
 
         this.notesDir = Paths.get(uploadProperties.getDir())
                 .toAbsolutePath()
@@ -98,7 +110,7 @@ public class FileStorageService {
 
         if (!hasUrl && !hasBucket && !hasKey) {
             supabaseEnabled = false;
-            log.warn("Supabase is not configured. Using local file storage.");
+            log.warn("Supabase is not configured. Using local file storage (ephemeral on container restarts).");
             return;
         }
 
@@ -108,10 +120,20 @@ public class FileStorageService {
             );
         }
 
-        supabaseUrl = supabaseUrl.replaceAll("/+$", "");
-        supabaseEnabled = true;
+        supabaseUrl = supabaseUrl.trim().replaceAll("/+$", "");
+        supabaseBucket = supabaseBucket.trim();
+        supabaseSecretKey = supabaseSecretKey.trim();
 
-        log.info("Supabase Storage integration initialized.");
+        if (!supabaseUrl.startsWith("https://") && !supabaseUrl.startsWith("http://")) {
+            throw new IllegalStateException("SUPABASE_URL must start with https:// or http://.");
+        }
+
+        supabaseEnabled = true;
+        log.info("Supabase Storage integration initialized for bucket '{}'.", supabaseBucket);
+    }
+
+    public boolean isSupabaseEnabled() {
+        return supabaseEnabled;
     }
 
     public ValidatedFile validateAndHash(MultipartFile file) {
@@ -179,7 +201,7 @@ public class FileStorageService {
                 String encodedPath =
                         UriUtils.encodePath(objectPath, StandardCharsets.UTF_8);
 
-                restClient.post()
+                ResponseEntity<Void> response = restClient.post()
                         .uri(supabaseUrl + "/storage/v1/object/"
                                 + supabaseBucket + "/" + encodedPath)
                         .header("apikey", supabaseSecretKey)
@@ -190,12 +212,25 @@ public class FileStorageService {
                         .retrieve()
                         .toBodilessEntity();
 
-                log.info("Note file uploaded to Supabase: {}", storedFilename);
+                if (!response.getStatusCode().is2xxSuccessful()) {
+                    throw new RuntimeException("Unexpected Supabase upload status: " + response.getStatusCode());
+                }
+
+                log.info("Uploaded object '{}' ({} bytes) to Supabase bucket '{}'.",
+                        objectPath, validated.fileSize(), supabaseBucket);
 
                 return new StoredFile(storedFilename, objectPath);
 
+            } catch (RestClientResponseException ex) {
+                log.error("Supabase upload failed for '{}' in bucket '{}' with HTTP {}.",
+                        objectPath, supabaseBucket, ex.getStatusCode().value());
+                throw new RuntimeException(
+                        "Failed to save uploaded file securely.",
+                        ex
+                );
             } catch (RestClientException ex) {
-                log.error("Supabase upload failed.", ex);
+                log.error("Supabase upload failed for '{}' in bucket '{}': {}",
+                        objectPath, supabaseBucket, ex.getMessage());
                 throw new RuntimeException(
                         "Failed to save uploaded file securely.",
                         ex
@@ -258,24 +293,29 @@ public class FileStorageService {
                     );
                 }
 
-                log.info("Note file retrieved from Supabase: {}", storedFilename);
+                log.info("Retrieved object '{}' ({} bytes) from Supabase bucket '{}'.",
+                        objectPath, bytes.length, supabaseBucket);
 
                 return new ByteArrayResource(bytes);
 
             } catch (RestClientResponseException ex) {
                 if (ex.getStatusCode().value() == 404) {
+                    log.warn("Supabase object not found (404) for 'notes/{}' in bucket '{}'.",
+                            storedFilename, supabaseBucket);
                     throw new ResourceNotFoundException(
                             "Note file is missing from storage."
                     );
                 }
 
-                log.error("Supabase file retrieval failed.", ex);
+                log.error("Supabase retrieval failed for 'notes/{}' in bucket '{}' with HTTP {}.",
+                        storedFilename, supabaseBucket, ex.getStatusCode().value());
                 throw new ResourceNotFoundException(
                         "Note file could not be loaded."
                 );
 
             } catch (RestClientException ex) {
-                log.error("Supabase file retrieval failed.", ex);
+                log.error("Supabase retrieval failed for 'notes/{}' in bucket '{}': {}",
+                        storedFilename, supabaseBucket, ex.getMessage());
                 throw new ResourceNotFoundException(
                         "Note file could not be loaded."
                 );
@@ -326,7 +366,7 @@ public class FileStorageService {
                         .retrieve()
                         .toBodilessEntity();
 
-                log.info("Supabase file deletion processed: {}", storedFilename);
+                log.info("Deleted object '{}' from Supabase bucket '{}'.", objectPath, supabaseBucket);
                 return;
             }
 
@@ -337,8 +377,11 @@ public class FileStorageService {
                 Files.deleteIfExists(filePath);
             }
 
+        } catch (RestClientResponseException ex) {
+            log.warn("Supabase deletion failed for 'notes/{}' in bucket '{}' with HTTP {}.",
+                    storedFilename, supabaseBucket, ex.getStatusCode().value());
         } catch (IOException | RestClientException | ResourceNotFoundException ex) {
-            log.warn("Could not delete note file: {}", storedFilename, ex);
+            log.warn("Could not delete note file 'notes/{}': {}", storedFilename, ex.getMessage());
         }
     }
 

@@ -11,16 +11,17 @@ A full-stack academic notes sharing web application built with **Java 25 LTS, Sp
 - [x] **Phase 3:** Spring Security, Registration, Login, CSRF & Global Error Handling
 - [x] **Phase 4:** Core APIs (Upload + SHA-256 Duplicate Detection, Search, Preview/Download, Ratings, Requests, Admin)
 - [x] **Phase 5:** Black & Gold Editorial Responsive Frontend UI
-- [ ] **Phase 6:** Final Polish, Packaging, GitHub & Free Deployment Setup
+- [x] **Phase 6:** Final Bug Fixes, Supabase Persistence, Packaging & Production Deployment Setup
 
 ---
 
-## Phase 1 Documentation
+## Documentation
 
-Read these beginner-friendly guides in order:
-1. [01-ARCHITECTURE.md](docs/01-ARCHITECTURE.md) — How the whole app works, security, duplicate detection, and roadmap.
-2. [02-FOLDER-STRUCTURE.md](docs/02-FOLDER-STRUCTURE.md) — Explanation of every folder and file we will build.
+Read these guides in order:
+1. [01-ARCHITECTURE.md](docs/01-ARCHITECTURE.md) — System design, security, duplicate detection, and roadmap.
+2. [02-FOLDER-STRUCTURE.md](docs/02-FOLDER-STRUCTURE.md) — Explanation of every folder and file.
 3. [03-DATABASE-DESIGN.md](docs/03-DATABASE-DESIGN.md) — Visual ER diagram, all 6 tables, and SQL examples.
+4. [DEPLOYMENT.md](DEPLOYMENT.md) — Step-by-step GitHub, TiDB/MySQL, Supabase Storage & Render deployment guide.
 
 Database scripts:
 - [database/schema.sql](database/schema.sql) — Creates `notenest_db` and all 6 tables.
