@@ -233,12 +233,11 @@ public void deleteNote(Long noteId, CustomUserDetails principal) {
     }
 
     String storedFilename = note.getStoredFilename();
+downloadRepository.deleteByNoteId(noteId);
+downloadRepository.flush();
 
-    // Step 1: Delete download history linked to this note
-    downloadRepository.deleteByNoteId(noteId);
-
-    // Step 2: Delete the note from the database
-    noteRepository.delete(note);
+noteRepository.delete(note);
+noteRepository.flush();
 
     // Step 3: Delete the Supabase file only after DB commit succeeds
     TransactionSynchronizationManager.registerSynchronization(
